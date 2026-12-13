@@ -1,0 +1,25 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam defaultFontName Helvetica
+hide empty members
+title Factory Method
+abstract class RoomFactory <<Creator>> {
+  +create(number, status) : Room
+  #{abstract} createRoom(number, status) : Room
+  +{abstract} typeCode() : String
+}
+class SuiteRoomFactory <<ConcreteCreator>>
+class DoubleRoomFactory <<ConcreteCreator>>
+class SingleRoomFactory <<ConcreteCreator>>
+abstract class Room <<Product>>
+class SuiteRoom <<ConcreteProduct>>
+class RoomLoader <<Client>>
+RoomFactory <|-- SingleRoomFactory
+RoomFactory <|-- DoubleRoomFactory
+RoomFactory <|-- SuiteRoomFactory
+Room <|-- SuiteRoom
+SuiteRoomFactory ..> SuiteRoom : creates
+RoomLoader o-- "1..*" RoomFactory
+RoomFactory ..> Room
+@enduml

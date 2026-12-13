@@ -1,0 +1,156 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam classFontSize 12
+skinparam defaultFontName Helvetica
+set namespaceSeparator none
+hide empty members
+title Package pricing (Strategy + Decorator)
+package pricing {
+interface PriceCalculator <<Decorator: Component>> {
+  +subtotal() : Money
+  +breakdown() : String
+}
+class RoomChargeCalculator <<Decorator: ConcreteComponent>> {
+  -room : Room
+  -nights : int
+  +<<create>> RoomChargeCalculator(room : Room, nights : int)
+  +subtotal() : Money
+  +breakdown() : String
+}
+abstract class ExtraDecorator <<Decorator>> {
+  -wrapped : PriceCalculator
+  #<<create>> ExtraDecorator(wrapped : PriceCalculator)
+  {abstract} #extraCharge() : Money
+  {abstract} #label() : String
+  +subtotal() : Money
+  +breakdown() : String
+}
+class ExtraBedDecorator <<ConcreteDecorator>> {
+  {static} -PER_NIGHT : Money
+  -nights : int
+  +<<create>> ExtraBedDecorator(wrapped : PriceCalculator, nights : int)
+  #extraCharge() : Money
+  #label() : String
+}
+class AirportPickupDecorator <<ConcreteDecorator>> {
+  {static} -FEE : Money
+  +<<create>> AirportPickupDecorator(wrapped : PriceCalculator)
+  #extraCharge() : Money
+  #label() : String
+}
+class LateCheckoutDecorator <<ConcreteDecorator>> {
+  {static} -FEE : Money
+  +<<create>> LateCheckoutDecorator(wrapped : PriceCalculator)
+  #extraCharge() : Money
+  #label() : String
+}
+class ExtrasDecoratorChain {
+  +<<create>> ExtrasDecoratorChain()
+  +wrap(base : PriceCalculator, extras : Set<Extra>, nights : int) : PriceCalculator
+}
+interface PricingPolicy <<Strategy>> {
+  +name() : String
+  +adjust(subtotal : BigDecimal, context : PricingContext) : BigDecimal
+}
+class StandardPricingPolicy <<ConcreteStrategy>> {
+  -adjustments : List<PriceAdjustment>
+  +<<create>> StandardPricingPolicy(adjustments : List<PriceAdjustment>)
+  +name() : String
+  +adjust(subtotal : BigDecimal, context : PricingContext) : BigDecimal
+}
+class RamadanOfferPolicy <<ConcreteStrategy>> {
+  {static} -FACTOR : BigDecimal
+  +name() : String
+  +adjust(subtotal : BigDecimal, context : PricingContext) : BigDecimal
+}
+interface PriceAdjustment {
+  +apply(amount : BigDecimal, context : PricingContext) : BigDecimal
+}
+class SummerSeasonAdjustment {
+  {static} -SUMMER : Set<Month>
+  {static} -FACTOR : BigDecimal
+  +apply(amount : BigDecimal, context : PricingContext) : BigDecimal
+}
+class LongStayAdjustment {
+  {static} -MIN_NIGHTS : int
+  {static} -FACTOR : BigDecimal
+  +apply(amount : BigDecimal, context : PricingContext) : BigDecimal
+}
+class MembershipAdjustment {
+  +apply(amount : BigDecimal, context : PricingContext) : BigDecimal
+}
+class PricingContext <<record>> {
+  +stay() : DateRange
+  +membership() : MembershipLevel
+}
+class ActivePricingPolicy <<Strategy: Context holder>> {
+  -available : List<PricingPolicy>
+  -current : PricingPolicy
+  +<<create>> ActivePricingPolicy(available : List<PricingPolicy>)
+  +current() : PricingPolicy
+  +available() : List<PricingPolicy>
+  +activate(policy : PricingPolicy) : void
+}
+class PricingService <<Strategy: Context>> {
+  {static} -VAT : BigDecimal
+  -activePolicy : ActivePricingPolicy
+  -extras : ExtrasDecoratorChain
+  +<<create>> PricingService(activePolicy : ActivePricingPolicy, extras : ExtrasDecoratorChain)
+  +quote(room : Room, stay : DateRange, selectedExtras : Set<Extra>, membership : MembershipLevel) : PriceQuote
+}
+interface RefundPolicy <<Strategy>> {
+  +name() : String
+  +refundRate(booking : Booking, cancelledOn : LocalDate) : BigDecimal
+}
+class NoticePeriodRefundPolicy <<ConcreteStrategy>> {
+  {static} -FULL : BigDecimal
+  {static} -HALF : BigDecimal
+  +name() : String
+  +refundRate(booking : Booking, cancelledOn : LocalDate) : BigDecimal
+}
+class FullRefundPolicy <<ConcreteStrategy>> {
+  +name() : String
+  +refundRate(booking : Booking, cancelledOn : LocalDate) : BigDecimal
+}
+class RefundPolicySelector {
+  -defaultPolicy : RefundPolicy
+  -perLevel : Map<MembershipLevel, RefundPolicy>
+  +<<create>> RefundPolicySelector(defaultPolicy : RefundPolicy, perLevel : Map<MembershipLevel, RefundPolicy>)
+  +policyFor(level : MembershipLevel) : RefundPolicy
+}
+}
+package model {
+abstract class Room
+class PriceQuote <<record>>
+}
+
+PriceCalculator <|.. RoomChargeCalculator
+PriceCalculator <|.. ExtraDecorator
+ExtraDecorator o-- "1" PriceCalculator : wrapped
+ExtraDecorator <|-- ExtraBedDecorator
+ExtraDecorator <|-- AirportPickupDecorator
+ExtraDecorator <|-- LateCheckoutDecorator
+ExtrasDecoratorChain ..> ExtraDecorator : <<create>>
+PricingPolicy <|.. StandardPricingPolicy
+PricingPolicy <|.. RamadanOfferPolicy
+StandardPricingPolicy o-- "1..*" PriceAdjustment : adjustments
+PriceAdjustment <|.. SummerSeasonAdjustment
+PriceAdjustment <|.. LongStayAdjustment
+PriceAdjustment <|.. MembershipAdjustment
+ActivePricingPolicy o-- "1..*" PricingPolicy : available
+ActivePricingPolicy --> "1" PricingPolicy : current
+PricingService --> "1" ActivePricingPolicy
+PricingService --> "1" ExtrasDecoratorChain
+PricingService ..> RoomChargeCalculator : <<create>>
+PricingService ..> PricingContext
+PricingPolicy ..> PricingContext
+RefundPolicy <|.. NoticePeriodRefundPolicy
+RefundPolicy <|.. FullRefundPolicy
+RefundPolicySelector --> "1" RefundPolicy : default
+RefundPolicySelector o-- "0..*" RefundPolicy : perLevel
+RoomChargeCalculator --> "1" Room
+PricingService ..> PriceQuote : <<create>>
+
+@enduml

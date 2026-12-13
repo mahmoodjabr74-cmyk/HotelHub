@@ -1,0 +1,24 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam defaultFontName Helvetica
+hide empty members
+title Decorator (extras)
+interface PriceCalculator <<Component>> {
+  +subtotal() : Money
+  +breakdown() : String
+}
+class RoomChargeCalculator <<ConcreteComponent>>
+abstract class ExtraDecorator <<Decorator>> {
+  -wrapped : PriceCalculator
+}
+class ExtraBedDecorator <<ConcreteDecorator>>
+class AirportPickupDecorator <<ConcreteDecorator>>
+class LateCheckoutDecorator <<ConcreteDecorator>>
+PriceCalculator <|.. RoomChargeCalculator
+PriceCalculator <|.. ExtraDecorator
+ExtraDecorator o-- "1" PriceCalculator
+ExtraDecorator <|-- ExtraBedDecorator
+ExtraDecorator <|-- AirportPickupDecorator
+ExtraDecorator <|-- LateCheckoutDecorator
+@enduml

@@ -1,0 +1,59 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam classFontSize 12
+skinparam defaultFontName Helvetica
+set namespaceSeparator none
+hide empty members
+title Package factory (Factory Method)
+package factory {
+abstract class RoomFactory <<Creator>> {
+  {abstract} +typeCode() : String
+  {abstract} #createRoom(number : int, status : RoomStatus) : Room
+  +create(number : int, status : RoomStatus) : Room
+}
+class SingleRoomFactory <<ConcreteCreator>> {
+  +typeCode() : String
+  #createRoom(number : int, status : RoomStatus) : Room
+}
+class DoubleRoomFactory <<ConcreteCreator>> {
+  +typeCode() : String
+  #createRoom(number : int, status : RoomStatus) : Room
+}
+class SuiteRoomFactory <<ConcreteCreator>> {
+  +typeCode() : String
+  #createRoom(number : int, status : RoomStatus) : Room
+}
+class RoomLoader <<Client>> {
+  -factoriesByCode : Map<String, RoomFactory>
+  +<<create>> RoomLoader(factories : List<RoomFactory>)
+  +load(file : Path) : List<Room>
+  +parse(lines : List<String>) : List<Room>
+  -parseLine(line : String, lineNumber : int) : Room
+}
+}
+package model {
+abstract class Room <<Product>>
+class SingleRoom <<ConcreteProduct>>
+class DoubleRoom <<ConcreteProduct>>
+class SuiteRoom <<ConcreteProduct>>
+}
+package exception {
+class RoomConfigurationException
+}
+
+RoomFactory <|-- SingleRoomFactory
+RoomFactory <|-- DoubleRoomFactory
+RoomFactory <|-- SuiteRoomFactory
+RoomLoader o-- "1..*" RoomFactory : factoriesByCode
+RoomFactory ..> Room : <<create>>
+SingleRoomFactory ..> SingleRoom : <<create>>
+DoubleRoomFactory ..> DoubleRoom : <<create>>
+SuiteRoomFactory ..> SuiteRoom : <<create>>
+Room <|-- SingleRoom
+Room <|-- DoubleRoom
+Room <|-- SuiteRoom
+RoomLoader ..> RoomConfigurationException : throws
+
+@enduml

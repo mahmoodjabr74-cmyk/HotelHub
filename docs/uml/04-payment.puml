@@ -1,0 +1,94 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam classFontSize 12
+skinparam defaultFontName Helvetica
+set namespaceSeparator none
+hide empty members
+title Package payment (Adapter) and the unmodified SDK
+package payment {
+interface PaymentGateway <<Adapter: Target>> {
+  +provider() : PaymentProvider
+  +charge(amount : Money, reference : String) : String
+  +refund(transactionId : String, amount : Money) : void
+}
+class PayFastAdapter <<Adapter>> {
+  {static} -SUCCESS : int
+  {static} -ERRORS : Map<Integer, String>
+  -client : PayFastClient
+  -merchantKey : String
+  -currency : String
+  +<<create>> PayFastAdapter(client : PayFastClient, merchantKey : String, currency : String)
+  +provider() : PaymentProvider
+  +charge(amount : Money, reference : String) : String
+  +refund(transactionId : String, amount : Money) : void
+  {static} -toCents(amount : Money) : long
+  {static} -check(code : int, prefix : String) : void
+}
+class GlobalPayAdapter <<Adapter>> {
+  {static} -REASONS : Map<String, String>
+  -sdk : GlobalPayGateway
+  -apiToken : String
+  -currency : String
+  +<<create>> GlobalPayAdapter(sdk : GlobalPayGateway, apiToken : String, currency : String)
+  +provider() : PaymentProvider
+  +charge(amount : Money, reference : String) : String
+  +refund(transactionId : String, amount : Money) : void
+  {static} -translate(sdkMessage : String) : String
+}
+class PaymentGatewayRegistry {
+  -active : PaymentProvider
+  +<<create>> PaymentGatewayRegistry(gateways : List<PaymentGateway>, active : PaymentProvider)
+  +active() : PaymentGateway
+  +activeProvider() : PaymentProvider
+  +gatewayFor(provider : PaymentProvider) : PaymentGateway
+  +switchTo(provider : PaymentProvider) : void
+  +providers() : Set<PaymentProvider>
+}
+}
+package "com.thirdparty (supplied SDK, not modified)" {
+class PayFastClient <<Adaptee>> {
+  +makeTxn(merchantKey : String, amountInCents : long, currencyIso : String) : int
+  +reverseTxn(merchantKey : String, amountInCents : long) : int
+}
+class GlobalPayGateway <<Adaptee>> {
+  +charge(apiToken : String, amount : BigDecimal, currency : String, reference : String) : String
+  +refund(apiToken : String, transactionId : String, amount : BigDecimal) : void
+}
+class "GlobalPayGateway.GlobalPayException" as GPE {
+}
+}
+package service {
+class PaymentService <<Adapter: Client>> {
+  -bookings : BookingRepository
+  -gateways : PaymentGatewayRegistry
+  -events : EventFactory
+  -clock : Clock
+  +<<create>> PaymentService(bookings : BookingRepository, gateways : PaymentGatewayRegistry, publisher : BookingEventPublisher, clock : Clock)
+  +pay(bookingId : String) : PaymentReceipt
+  +refund(original : PaymentReceipt, amount : Money) : void
+}
+}
+package exception {
+class PaymentDeclinedException
+}
+package model {
+enum PaymentProvider
+}
+
+PaymentGateway <|.. PayFastAdapter
+PaymentGateway <|.. GlobalPayAdapter
+PayFastAdapter --> "1" PayFastClient : client
+GlobalPayAdapter --> "1" GlobalPayGateway : sdk
+GlobalPayGateway +-- GPE
+GlobalPayAdapter ..> GPE : catches
+PayFastAdapter ..> PaymentDeclinedException : throws
+GlobalPayAdapter ..> PaymentDeclinedException : throws
+PaymentGatewayRegistry o-- "1..*" PaymentGateway : gateways
+PaymentService --> "1" PaymentGatewayRegistry
+PaymentGateway ..> PaymentProvider
+note "SDK codes (402, 451) and GlobalPayException are\ntranslated inside the adapters; nothing SDK-specific\nleaves the payment package" as N1
+N1 .. PaymentGateway
+
+@enduml

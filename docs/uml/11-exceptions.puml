@@ -1,0 +1,39 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam classFontSize 12
+skinparam defaultFontName Helvetica
+set namespaceSeparator none
+hide empty members
+title Package exception (custom exceptions)
+class RuntimeException
+package exception {
+class HotelException
+class InvalidEmailException
+class InvalidGuestException
+class InvalidDateRangeException
+class InvalidBookingException
+class RoomNotAvailableException
+class InvalidStateTransitionException
+class PaymentDeclinedException
+class UndoNotAllowedException
+class NothingToUndoException
+class NotFoundException
+class RoomConfigurationException
+class ReportExportException
+}
+RuntimeException <|-- HotelException
+HotelException <|-- InvalidEmailException
+HotelException <|-- InvalidGuestException
+HotelException <|-- InvalidDateRangeException
+HotelException <|-- InvalidBookingException
+HotelException <|-- RoomNotAvailableException
+HotelException <|-- InvalidStateTransitionException
+HotelException <|-- PaymentDeclinedException
+HotelException <|-- UndoNotAllowedException
+HotelException <|-- NothingToUndoException
+HotelException <|-- NotFoundException
+HotelException <|-- RoomConfigurationException
+HotelException <|-- ReportExportException
+@enduml

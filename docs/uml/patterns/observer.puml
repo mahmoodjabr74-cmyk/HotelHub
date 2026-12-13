@@ -1,0 +1,27 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam defaultFontName Helvetica
+hide empty members
+title Observer (notifications)
+interface BookingEventPublisher
+class BookingEventBus <<Subject>> {
+  +subscribe(listener, types)
+  +publish(event)
+}
+interface BookingEventListener <<Observer>> {
+  +onEvent(event)
+}
+class EmailNotifier <<ConcreteObserver>>
+class SmsNotifier <<ConcreteObserver>>
+class HousekeepingListener <<ConcreteObserver>>
+class AuditLogListener <<ConcreteObserver>>
+class StayService
+BookingEventPublisher <|.. BookingEventBus
+BookingEventBus o-- "0..*" BookingEventListener
+BookingEventListener <|.. EmailNotifier
+BookingEventListener <|.. SmsNotifier
+BookingEventListener <|.. HousekeepingListener
+BookingEventListener <|.. AuditLogListener
+StayService --> BookingEventPublisher : publish(CHECKED_OUT)
+@enduml
