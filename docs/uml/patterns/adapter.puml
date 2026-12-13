@@ -1,0 +1,25 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam defaultFontName Helvetica
+hide empty members
+title Adapter (payment providers)
+interface PaymentGateway <<Target>> {
+  +charge(amount, reference) : String
+  +refund(transactionId, amount)
+}
+class PayFastAdapter <<Adapter>>
+class GlobalPayAdapter <<Adapter>>
+class PayFastClient <<Adaptee>> {
+  +makeTxn(key, cents, iso) : int
+}
+class GlobalPayGateway <<Adaptee>> {
+  +charge(token, amount, cur, ref) : String
+}
+class PaymentService <<Client>>
+PaymentGateway <|.. PayFastAdapter
+PaymentGateway <|.. GlobalPayAdapter
+PayFastAdapter --> PayFastClient
+GlobalPayAdapter --> GlobalPayGateway
+PaymentService --> PaymentGateway
+@enduml

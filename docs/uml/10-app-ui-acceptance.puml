@@ -1,0 +1,218 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam classFontSize 12
+skinparam defaultFontName Helvetica
+set namespaceSeparator none
+hide empty members
+title Composition root, packages app, ui and acceptance
+package ps.najah.hotelhub {
+class Main <<composition root>> {
+  -<<create>> Main()
+  {static} +main(args : String[]) : void
+  {static} +assemble(config : AppConfig, clock : AdjustableClock, out : PrintStream) : HotelSystem
+  {static} -seedDemoGuests(system : HotelSystem) : void
+}
+}
+package app {
+class HotelSystem <<record>> {
+  +guests() : GuestService
+  +rooms() : RoomService
+  +bookings() : BookingService
+  +payments() : PaymentService
+  +stays() : StayService
+  +cancellations() : CancellationService
+  +housekeeping() : HousekeepingService
+  +reports() : ReportService
+  +pricing() : ActivePricingPolicy
+  +paymentProviders() : PaymentGatewayRegistry
+  +history() : CommandHistory
+  +auditLog() : AuditLog
+  +sentEmails() : MessageLog
+  +sentSms() : MessageLog
+  +clock() : AdjustableClock
+}
+interface HotelSystemFactory {
+  +create(clock : AdjustableClock, provider : PaymentProvider) : HotelSystem
+}
+class AppConfig {
+  -properties : Properties
+  -<<create>> AppConfig(properties : Properties)
+  {static} +load(file : Path) : AppConfig
+  +withPaymentProvider(provider : PaymentProvider) : AppConfig
+  +paymentProvider() : PaymentProvider
+  +roomsFile() : Path
+  +reportsDirectory() : Path
+  +currency() : String
+  +payFastMerchantKey() : String
+  +globalPayApiToken() : String
+}
+class AdjustableClock {
+  {static} -SIMULATED_TIME : LocalTime
+  -zone : ZoneId
+  -simulated : Instant
+  -<<create>> AdjustableClock(zone : ZoneId, simulated : Instant)
+  {static} +systemDefault() : AdjustableClock
+  {static} +fixedAt(date : LocalDate) : AdjustableClock
+  +setToday(date : LocalDate) : void
+  +useRealTime() : void
+  +isSimulated() : boolean
+  +getZone() : ZoneId
+  +withZone(newZone : ZoneId) : Clock
+  +instant() : Instant
+}
+}
+package ui {
+class ConsoleIO {
+  -in : BufferedReader
+  -out : PrintStream
+  +<<create>> ConsoleIO(in : InputStream, out : PrintStream)
+  +println(text : String) : void
+  +success(text : String) : void
+  +error(text : String) : void
+  +line(prompt : String) : String
+  +integer(prompt : String) : int
+  +date(prompt : String) : LocalDate
+  +month(prompt : String) : YearMonth
+}
+abstract class ConsoleMenu {
+  #io : ConsoleIO
+  -title : String
+  -items : Map<String, MenuItem>
+  #<<create>> ConsoleMenu(io : ConsoleIO, title : String)
+  #option(key : String, label : String, action : Runnable) : void
+  #status() : String
+  +run() : void
+}
+class "ConsoleMenu.MenuItem" as MI <<record>> {
+  +label() : String
+  +action() : Runnable
+}
+class MainMenu {
+  -system : HotelSystem
+  +<<create>> MainMenu(io : ConsoleIO, system : HotelSystem, acceptance : AcceptanceRunner)
+  #status() : String
+  +start() : void
+}
+class ReceptionistMenu {
+  {static} -EXTRA_KEYS : Map<String, Extra>
+  -system : HotelSystem
+  +<<create>> ReceptionistMenu(io : ConsoleIO, system : HotelSystem)
+  -registerGuest() : void
+  -newBooking() : void
+  -extraFor(key : String) : Extra
+  -pay() : void
+  -cancel() : void
+  -details() : void
+  -history() : void
+  -runCommand(command : Command) : void
+  -bookingId() : String
+}
+class HousekeepingMenu {
+  +<<create>> HousekeepingMenu(io : ConsoleIO, system : HotelSystem)
+  -print(tasks : List<?>) : void
+}
+class ManagerMenu {
+  -system : HotelSystem
+  +<<create>> ManagerMenu(io : ConsoleIO, system : HotelSystem)
+  #status() : String
+  -switchPricing() : void
+  -switchProvider() : void
+  -report() : void
+  -setDate() : void
+}
+class EndOfInputException {
+  +<<create>> EndOfInputException()
+}
+}
+package acceptance {
+class AcceptanceRunner {
+  -factory : HotelSystemFactory
+  -out : PrintStream
+  +<<create>> AcceptanceRunner(factory : HotelSystemFactory, out : PrintStream)
+  +run() : boolean
+}
+class AcceptanceScenarios {
+  {static} -YEAR : int
+  {static} -NEW_YEAR : LocalDate
+  -factory : HotelSystemFactory
+  -results : List<ScenarioResult>
+  ~<<create>> AcceptanceScenarios(factory : HotelSystemFactory)
+  ~runAll() : List<ScenarioResult>
+  -pricing() : void
+  -payments() : void
+  -refunds() : void
+  -refundCheck(id : String, scenario : String, cancelOn : LocalDate, expected : String) : void
+  -roomsAndLifecycle() : void
+  -undo() : void
+  -hotel(today : LocalDate, provider : PaymentProvider) : ScenarioHotel
+  -p1(h : ScenarioHotel) : Booking
+  -p2(h : ScenarioHotel) : Booking
+  -p3(h : ScenarioHotel) : Booking
+  -y2(h : ScenarioHotel) : Booking
+  -declineMessage(h : ScenarioHotel, booking : Booking) : String
+  -fullFlow() : FullFlow
+  {static} -date(month : int, day : int) : LocalDate
+  {static} -refundText(booking : Booking) : String
+  -check(id : String, scenario : String, expected : String, actual : Supplier<String>) : void
+  {static} -run(id : String, scenario : String, expected : String, body : Supplier<Outcome>) : ScenarioResult
+  {static} -outcome(actual : String, passed : boolean) : Outcome
+  {static} -expectFailure(type : Class<? extends HotelException>, action : Runnable) : Outcome
+  {static} -failureOf(type : Class<? extends HotelException>, action : Runnable) : ScenarioResultText
+}
+class "AcceptanceScenarios.FullFlow" as FF <<record>>
+class "AcceptanceScenarios.Outcome" as OC <<record>>
+class "AcceptanceScenarios.ScenarioResultText" as SRT <<record>>
+class ScenarioHotel {
+  ~system : HotelSystem
+  ~clock : AdjustableClock
+  -guestCounter : int
+  ~<<create>> ScenarioHotel(factory : HotelSystemFactory, today : LocalDate, provider : PaymentProvider)
+  ~today(date : LocalDate) : void
+  ~guest(level : MembershipLevel) : Guest
+  ~guestWithoutPhone(level : MembershipLevel) : Guest
+  ~request(guest : Guest, room : int, checkIn : LocalDate, checkOut : LocalDate, extras : Extra...) : BookingRequest
+  ~book(guest : Guest, room : int, checkIn : LocalDate, checkOut : LocalDate, extras : Extra...) : Booking
+  ~usePolicy(name : String) : void
+}
+class ScenarioResult <<record>> {
+  +id() : String
+  +scenario() : String
+  +expected() : String
+  +actual() : String
+  +passed() : boolean
+}
+}
+
+Main ..> HotelSystem : <<create>> assemble()
+Main ..> AppConfig
+Main ..> AdjustableClock
+Main ..> MainMenu : <<create>>
+Main ..> AcceptanceRunner : <<create>>
+HotelSystem *-- "1" AdjustableClock
+ConsoleMenu <|-- MainMenu
+ConsoleMenu <|-- ReceptionistMenu
+ConsoleMenu <|-- HousekeepingMenu
+ConsoleMenu <|-- ManagerMenu
+ConsoleMenu *-- "0..*" MI : items
+ConsoleMenu --> "1" ConsoleIO
+MainMenu --> "1" HotelSystem
+ReceptionistMenu --> "1" HotelSystem
+ManagerMenu --> "1" HotelSystem
+HousekeepingMenu ..> HotelSystem
+MainMenu ..> AcceptanceRunner
+ConsoleIO ..> EndOfInputException : throws
+AcceptanceRunner --> "1" HotelSystemFactory
+AcceptanceRunner ..> AcceptanceScenarios : <<create>>
+AcceptanceScenarios --> "1" HotelSystemFactory
+AcceptanceScenarios o-- "0..*" ScenarioResult : results
+AcceptanceScenarios ..> ScenarioHotel : <<create>>
+AcceptanceScenarios +-- FF
+AcceptanceScenarios +-- OC
+AcceptanceScenarios +-- SRT
+ScenarioHotel --> "1" HotelSystem
+ScenarioHotel --> "1" AdjustableClock
+HotelSystemFactory ..> HotelSystem
+
+@enduml

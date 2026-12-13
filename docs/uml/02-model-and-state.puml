@@ -1,0 +1,360 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam classFontSize 12
+skinparam defaultFontName Helvetica
+set namespaceSeparator none
+hide empty members
+title Packages model and state (domain + State pattern + Builder)
+package model {
+class Booking <<State: Context>> {
+  -id : String
+  -guest : Guest
+  -room : Room
+  -stay : DateRange
+  -extras : Set<Extra>
+  -specialRequests : String
+  -price : PriceQuote
+  -state : BookingState
+  -payment : PaymentReceipt
+  -refund : RefundRecord
+  +<<create>> Booking(id : String, request : BookingRequest, room : Room, price : PriceQuote)
+  +confirmPayment(charge : Supplier<PaymentReceipt>) : void
+  +checkIn(today : LocalDate) : void
+  +checkOut() : void
+  +cancel(refunder : Function<Booking, Optional<RefundRecord>>) : void
+  +markNoShow(today : LocalDate) : void
+  +undoCheckIn() : void
+  +undoCheckOut() : void
+  +undoCancel() : void
+  +ensureRemovable() : void
+  +reservesRoom() : boolean
+  +occupiesRoomNights() : boolean
+  +earnedRevenue() : Money
+  +refundedAmount() : Money
+  +id() : String
+  +guest() : Guest
+  +room() : Room
+  +stay() : DateRange
+  +extras() : Set<Extra>
+  +specialRequests() : String
+  +price() : PriceQuote
+  +total() : Money
+  +status() : BookingStatus
+  +payment() : Optional<PaymentReceipt>
+  +refund() : Optional<RefundRecord>
+}
+class BookingRequest <<Builder: Product>> {
+  -guest : Guest
+  -roomNumber : int
+  -stay : DateRange
+  -extras : Set<Extra>
+  -specialRequests : String
+  -<<create>> BookingRequest(builder : Builder, stay : DateRange)
+  {static} +builder() : Builder
+  +guest() : Guest
+  +roomNumber() : int
+  +stay() : DateRange
+  +extras() : Set<Extra>
+  +specialRequests() : String
+}
+class "BookingRequest.Builder" as BRB <<Builder>> {
+  -guest : Guest
+  -roomNumber : int
+  -checkIn : LocalDate
+  -checkOut : LocalDate
+  -extras : Set<Extra>
+  -specialRequests : String
+  +guest(guest : Guest) : Builder
+  +room(roomNumber : int) : Builder
+  +checkIn(checkIn : LocalDate) : Builder
+  +checkOut(checkOut : LocalDate) : Builder
+  +extra(extra : Extra) : Builder
+  +extraBed() : Builder
+  +airportPickup() : Builder
+  +lateCheckout() : Builder
+  +specialRequests(text : String) : Builder
+  +build() : BookingRequest
+}
+class Guest {
+  -id : String
+  -name : String
+  -email : Email
+  -phone : PhoneNumber
+  -membership : MembershipLevel
+  +<<create>> Guest(id : String, name : String, email : Email, phone : PhoneNumber, membership : MembershipLevel)
+  +id() : String
+  +name() : String
+  +email() : Email
+  +phone() : Optional<PhoneNumber>
+  +membership() : MembershipLevel
+}
+abstract class Room {
+  -number : int
+  -status : RoomStatus
+  #<<create>> Room(number : int, status : RoomStatus)
+  +number() : int
+  +status() : RoomStatus
+  {abstract} +typeName() : String
+  {abstract} +chargesFor(nights : int) : Money
+  +ensureBookable() : void
+  +occupy() : void
+  +vacate() : void
+  +clean() : void
+  +revertOccupy() : void
+  +revertVacate() : void
+}
+class SingleRoom {
+  {static} -NIGHTLY_RATE : Money
+  +<<create>> SingleRoom(number : int, status : RoomStatus)
+  +typeName() : String
+  +chargesFor(nights : int) : Money
+}
+class DoubleRoom {
+  {static} -NIGHTLY_RATE : Money
+  {static} -BREAKFAST_PER_NIGHT : Money
+  +<<create>> DoubleRoom(number : int, status : RoomStatus)
+  +typeName() : String
+  +chargesFor(nights : int) : Money
+}
+class SuiteRoom {
+  {static} -NIGHTLY_RATE : Money
+  {static} -BUTLER_PER_NIGHT : Money
+  {static} -WELCOME_BASKET : Money
+  +<<create>> SuiteRoom(number : int, status : RoomStatus)
+  +typeName() : String
+  +chargesFor(nights : int) : Money
+}
+class Money <<value object>> {
+  {static} +ZERO : Money
+  {static} -SCALE : int
+  -amount : BigDecimal
+  -<<create>> Money(amount : BigDecimal)
+  {static} +of(amount : BigDecimal) : Money
+  {static} +of(amount : String) : Money
+  {static} +of(wholeUnits : long) : Money
+  +amount() : BigDecimal
+  +plus(other : Money) : Money
+  +minus(other : Money) : Money
+  +times(factor : BigDecimal) : Money
+  +times(factor : long) : Money
+  +isPositive() : boolean
+  +compareTo(other : Money) : int
+}
+class DateRange <<value object>> {
+  -checkIn : LocalDate
+  -checkOut : LocalDate
+  +<<create>> DateRange(checkIn : LocalDate, checkOut : LocalDate)
+  +checkIn() : LocalDate
+  +checkOut() : LocalDate
+  +nights() : int
+  +overlaps(other : DateRange) : boolean
+  +nightsIn(month : YearMonth) : long
+}
+class Email <<value object>> {
+  {static} -FORMAT : Pattern
+  -value : String
+  +<<create>> Email(value : String)
+  +value() : String
+}
+class PhoneNumber <<value object>> {
+  {static} -FORMAT : Pattern
+  -value : String
+  +<<create>> PhoneNumber(value : String)
+  +value() : String
+}
+enum RoomStatus {
+  AVAILABLE
+  OCCUPIED
+  DIRTY
+  MAINTENANCE
+  RESERVED_FOR_VIP
+  +allowsBooking() : boolean
+  ~occupy(room : int) : RoomStatus
+  ~vacate(room : int) : RoomStatus
+  ~clean(room : int) : RoomStatus
+  ~revertOccupy(room : int) : RoomStatus
+  ~revertVacate(room : int) : RoomStatus
+}
+enum MembershipLevel {
+  REGULAR
+  SILVER
+  GOLD
+  -priceFactor : BigDecimal
+  ~<<create>> MembershipLevel(priceFactor : String)
+  +priceFactor() : BigDecimal
+}
+enum BookingStatus {
+}
+enum Extra {
+  EXTRA_BED
+  AIRPORT_PICKUP
+  LATE_CHECKOUT
+  -label : String
+  ~<<create>> Extra(label : String)
+  +label() : String
+}
+enum PaymentProvider {
+  PAYFAST
+  GLOBALPAY
+  -displayName : String
+  ~<<create>> PaymentProvider(displayName : String)
+  +displayName() : String
+}
+class PriceQuote <<record>> {
+  +subtotal() : Money
+  +total() : Money
+  +policyName() : String
+  +breakdown() : String
+}
+class PaymentReceipt <<record>> {
+  +provider() : PaymentProvider
+  +transactionId() : String
+  +amount() : Money
+  +paidOn() : LocalDate
+}
+class RefundRecord <<record>> {
+  +amount() : Money
+  +rate() : BigDecimal
+  +policyName() : String
+  +refundedOn() : LocalDate
+  +moneyWasReturned() : boolean
+}
+class HousekeepingTask {
+  -id : String
+  -roomNumber : int
+  -bookingId : String
+  -createdOn : LocalDate
+  -completed : boolean
+  +<<create>> HousekeepingTask(id : String, roomNumber : int, bookingId : String, createdOn : LocalDate)
+  +id() : String
+  +roomNumber() : int
+  +bookingId() : String
+  +createdOn() : LocalDate
+  +isCompleted() : boolean
+  +complete() : void
+}
+class AuditEntry <<record>> {
+  +at() : LocalDateTime
+  +category() : String
+  +message() : String
+}
+class MonthlyReport <<record>> {
+  +month() : YearMonth
+  +bookedRoomNights() : long
+  +availableRoomNights() : long
+  +occupancyPercent() : BigDecimal
+  +grossRevenue() : Money
+  +refunds() : Money
+  +revenue() : Money
+  +toText() : String
+}
+}
+package state {
+interface BookingState <<State>> {
+  +status() : BookingStatus
+  +confirmPayment(booking : Booking) : BookingState
+  +checkIn(booking : Booking, today : LocalDate) : BookingState
+  +checkOut(booking : Booking) : BookingState
+  +cancel(booking : Booking) : BookingState
+  +markNoShow(booking : Booking, today : LocalDate) : BookingState
+  +undoCheckIn(booking : Booking) : BookingState
+  +undoCheckOut(booking : Booking) : BookingState
+  +undoCancel(booking : Booking) : BookingState
+  +ensureRemovable(booking : Booking) : void
+  +reservesRoom() : boolean
+  +occupiesRoomNights() : boolean
+  +earnedRevenue(booking : Booking) : Money
+  -refuse(action : String) : InvalidStateTransitionException
+}
+class PendingState <<ConcreteState>> {
+  {static} +INSTANCE : PendingState
+  -<<create>> PendingState()
+  +status() : BookingStatus
+  +confirmPayment(booking : Booking) : BookingState
+  +cancel(booking : Booking) : BookingState
+  +ensureRemovable(booking : Booking) : void
+  +reservesRoom() : boolean
+}
+class ConfirmedState <<ConcreteState>> {
+  {static} +INSTANCE : ConfirmedState
+  -<<create>> ConfirmedState()
+  +status() : BookingStatus
+  +checkIn(booking : Booking, today : LocalDate) : BookingState
+  +cancel(booking : Booking) : BookingState
+  +markNoShow(booking : Booking, today : LocalDate) : BookingState
+  +reservesRoom() : boolean
+  +occupiesRoomNights() : boolean
+  +earnedRevenue(booking : Booking) : Money
+}
+class CheckedInState <<ConcreteState>> {
+  {static} +INSTANCE : CheckedInState
+  -<<create>> CheckedInState()
+  +status() : BookingStatus
+  +checkOut(booking : Booking) : BookingState
+  +undoCheckIn(booking : Booking) : BookingState
+  +reservesRoom() : boolean
+  +occupiesRoomNights() : boolean
+  +earnedRevenue(booking : Booking) : Money
+}
+class CheckedOutState <<ConcreteState>> {
+  {static} +INSTANCE : CheckedOutState
+  -<<create>> CheckedOutState()
+  +status() : BookingStatus
+  +undoCheckOut(booking : Booking) : BookingState
+  +occupiesRoomNights() : boolean
+  +earnedRevenue(booking : Booking) : Money
+}
+class CancelledState <<ConcreteState>> {
+  -previous : BookingState
+  ~<<create>> CancelledState(previous : BookingState)
+  +status() : BookingStatus
+  +undoCancel(booking : Booking) : BookingState
+  +earnedRevenue(booking : Booking) : Money
+}
+class NoShowState <<ConcreteState>> {
+  {static} +INSTANCE : NoShowState
+  -<<create>> NoShowState()
+  +status() : BookingStatus
+  +earnedRevenue(booking : Booking) : Money
+}
+}
+
+BookingRequest +-- BRB
+BRB ..> BookingRequest : <<create>>
+Booking "0..*" --> "1" Guest : guest
+Booking "0..*" --> "1" Room : room
+Booking *-- "1" DateRange : stay
+Booking *-- "1" PriceQuote : price
+Booking *-- "0..1" PaymentReceipt : payment
+Booking *-- "0..1" RefundRecord : refund
+Booking o-- "0..*" Extra : extras
+Booking --> "1" BookingState : state
+Booking ..> BookingRequest : reads
+BookingRequest --> "1" Guest
+BookingRequest *-- "1" DateRange
+Guest *-- "1" Email
+Guest *-- "0..1" PhoneNumber
+Guest --> "1" MembershipLevel
+Room <|-- SingleRoom
+Room <|-- DoubleRoom
+Room <|-- SuiteRoom
+Room --> "1" RoomStatus : status
+Room ..> Money
+PriceQuote *-- "2" Money
+PaymentReceipt --> PaymentProvider
+RefundRecord *-- Money
+MonthlyReport *-- Money
+BookingState <|.. PendingState
+BookingState <|.. ConfirmedState
+BookingState <|.. CheckedInState
+BookingState <|.. CheckedOutState
+BookingState <|.. CancelledState
+BookingState <|.. NoShowState
+CancelledState --> "1" BookingState : previous
+BookingState ..> BookingStatus
+note "State pattern: each state decides which actions\nare allowed and returns the next state" as N1
+N1 .. BookingState
+
+@enduml

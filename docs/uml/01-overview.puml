@@ -1,0 +1,102 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam classFontSize 12
+skinparam defaultFontName Helvetica
+set namespaceSeparator none
+hide empty members
+title HotelHub - package overview (details per package in diagrams 02-11)
+
+package model {
+  class Booking
+  class BookingRequest
+  abstract class Room
+  class Guest
+  class Money
+}
+package state {
+  interface BookingState
+}
+package pricing {
+  class PricingService
+  interface PricingPolicy
+  interface PriceCalculator
+  interface RefundPolicy
+}
+package payment {
+  interface PaymentGateway
+  class PayFastAdapter
+  class GlobalPayAdapter
+}
+package "com.thirdparty" as sdk {
+  class PayFastClient
+  class GlobalPayGateway
+}
+package factory {
+  abstract class RoomFactory
+  class RoomLoader
+}
+package event {
+  class BookingEventBus
+  interface BookingEventListener
+}
+package notification {
+  class EmailNotifier
+  class SmsNotifier
+}
+package repository {
+  interface BookingRepository
+  interface RoomRepository
+}
+package service {
+  class BookingService
+  class PaymentService
+  class StayService
+  class CancellationService
+  class HousekeepingService
+  class ReportService
+}
+package command {
+  interface Command
+  class CommandHistory
+}
+package app {
+  class HotelSystem
+}
+package ui {
+  class MainMenu
+}
+package acceptance {
+  class AcceptanceRunner
+}
+class Main <<composition root>>
+
+Booking --> BookingState : <<State>>
+PricingService --> PricingPolicy : <<Strategy>>
+PricingService ..> PriceCalculator : <<Decorator>>
+PaymentGateway <|.. PayFastAdapter
+PaymentGateway <|.. GlobalPayAdapter
+PayFastAdapter --> PayFastClient : <<Adapter>>
+GlobalPayAdapter --> GlobalPayGateway : <<Adapter>>
+RoomLoader --> RoomFactory : <<Factory Method>>
+BookingEventBus --> BookingEventListener : <<Observer>>
+BookingEventListener <|.. EmailNotifier
+BookingEventListener <|.. SmsNotifier
+CommandHistory --> Command : <<Command>>
+BookingService --> BookingRepository
+BookingService --> PricingService
+PaymentService --> PaymentGateway
+CancellationService --> RefundPolicy
+Command ..> service
+MainMenu --> HotelSystem
+HotelSystem --> service
+MainMenu ..> CommandHistory
+AcceptanceRunner ..> HotelSystem
+Main ..> HotelSystem : assembles
+Main ..> MainMenu
+service ..> event
+service ..> repository
+BookingRequest ..> Booking : <<Builder>>
+
+@enduml

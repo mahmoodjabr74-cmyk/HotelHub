@@ -1,0 +1,117 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam classFontSize 12
+skinparam defaultFontName Helvetica
+set namespaceSeparator none
+hide empty members
+title Packages event and notification (Observer)
+package event {
+interface BookingEventPublisher {
+  +publish(event : BookingEvent) : void
+}
+class BookingEventBus <<Subject>> {
+  +subscribe(listener : BookingEventListener, types : Set<BookingEventType>) : void
+  +subscribeToAll(listener : BookingEventListener) : void
+  +publish(event : BookingEvent) : void
+}
+interface BookingEventListener <<Observer>> {
+  +onEvent(event : BookingEvent) : void
+}
+class BookingEvent <<record>> {
+  +type() : BookingEventType
+  +booking() : Booking
+  +at() : LocalDateTime
+  +detail() : String
+}
+enum BookingEventType {
+  CREATED
+  CONFIRMED
+  PAYMENT_DECLINED
+  CHECKED_IN
+  CHECKED_OUT
+  CANCELLED
+  NO_SHOW
+  -guestMessage : String
+  ~<<create>> BookingEventType(guestMessage : String)
+  +guestMessage() : String
+}
+}
+package notification {
+class EmailNotifier <<ConcreteObserver>> {
+  -sender : EmailSender
+  +<<create>> EmailNotifier(sender : EmailSender)
+  +onEvent(event : BookingEvent) : void
+}
+class SmsNotifier <<ConcreteObserver>> {
+  -sender : SmsSender
+  +<<create>> SmsNotifier(sender : SmsSender)
+  +onEvent(event : BookingEvent) : void
+}
+interface EmailSender {
+  +send(to : String, subject : String, body : String) : void
+}
+interface SmsSender {
+  +send(phoneNumber : String, text : String) : void
+}
+interface MessageLog {
+  +countSentTo(recipient : String) : long
+  +totalSent() : long
+}
+class ConsoleEmailSender {
+  -out : PrintStream
+  -recipients : List<String>
+  +<<create>> ConsoleEmailSender(out : PrintStream)
+  +send(to : String, subject : String, body : String) : void
+  +countSentTo(recipient : String) : long
+  +totalSent() : long
+}
+class ConsoleSmsSender {
+  -out : PrintStream
+  -recipients : List<String>
+  +<<create>> ConsoleSmsSender(out : PrintStream)
+  +send(phoneNumber : String, text : String) : void
+  +countSentTo(recipient : String) : long
+  +totalSent() : long
+}
+}
+package service {
+class AuditLogListener <<ConcreteObserver>> {
+  -auditLog : AuditLog
+  +<<create>> AuditLogListener(auditLog : AuditLog)
+  +onEvent(event : BookingEvent) : void
+}
+class HousekeepingListener <<ConcreteObserver>> {
+  -housekeeping : HousekeepingService
+  +<<create>> HousekeepingListener(housekeeping : HousekeepingService)
+  +onEvent(event : BookingEvent) : void
+}
+class HousekeepingService
+class AuditLog
+}
+package model {
+class Booking
+}
+
+BookingEventPublisher <|.. BookingEventBus
+BookingEventBus o-- "0..*" BookingEventListener : listeners
+BookingEventBus ..> BookingEvent : notifies
+BookingEvent --> "1" BookingEventType
+BookingEvent --> "1" Booking
+BookingEventListener <|.. EmailNotifier
+BookingEventListener <|.. SmsNotifier
+BookingEventListener <|.. AuditLogListener
+BookingEventListener <|.. HousekeepingListener
+EmailNotifier --> "1" EmailSender
+SmsNotifier --> "1" SmsSender
+EmailSender <|.. ConsoleEmailSender
+SmsSender <|.. ConsoleSmsSender
+MessageLog <|.. ConsoleEmailSender
+MessageLog <|.. ConsoleSmsSender
+AuditLogListener --> "1" AuditLog
+HousekeepingListener --> "1" HousekeepingService
+note "Services depend only on BookingEventPublisher;\nthe Booking does not know any listener.\nMain subscribes: audit (all events), e-mail and SMS (state changes),\nhousekeeping (CHECKED_OUT only)" as N1
+N1 .. BookingEventBus
+
+@enduml

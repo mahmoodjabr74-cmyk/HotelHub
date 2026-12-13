@@ -1,0 +1,88 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam classFontSize 12
+skinparam defaultFontName Helvetica
+set namespaceSeparator none
+hide empty members
+title Package command (Command with undo/redo)
+package command {
+interface Command <<Command>> {
+  +execute() : void
+  +undo() : void
+  +description() : String
+}
+class CreateBookingCommand <<ConcreteCommand>> {
+  -bookings : BookingService
+  -request : BookingRequest
+  -created : Booking
+  +<<create>> CreateBookingCommand(bookings : BookingService, request : BookingRequest)
+  +execute() : void
+  +undo() : void
+  +description() : String
+  +createdBooking() : Booking
+}
+class CheckInCommand <<ConcreteCommand>> {
+  -stays : StayService
+  -bookingId : String
+  +<<create>> CheckInCommand(stays : StayService, bookingId : String)
+  +execute() : void
+  +undo() : void
+  +description() : String
+}
+class CheckOutCommand <<ConcreteCommand>> {
+  -stays : StayService
+  -bookingId : String
+  +<<create>> CheckOutCommand(stays : StayService, bookingId : String)
+  +execute() : void
+  +undo() : void
+  +description() : String
+}
+class CancelBookingCommand <<ConcreteCommand>> {
+  -cancellations : CancellationService
+  -bookingId : String
+  +<<create>> CancelBookingCommand(cancellations : CancellationService, bookingId : String)
+  +execute() : void
+  +undo() : void
+  +description() : String
+}
+class CommandHistory <<Invoker>> {
+  -undoStack : Deque<Command>
+  -redoStack : Deque<Command>
+  -auditLog : AuditLog
+  +<<create>> CommandHistory(auditLog : AuditLog)
+  +execute(command : Command) : void
+  +undo() : Command
+  +redo() : Command
+  +canUndo() : boolean
+  +canRedo() : boolean
+  +undoList() : List<String>
+  +redoList() : List<String>
+  {static} -latest(stack : Deque<Command>, action : String) : Command
+}
+}
+package service {
+class BookingService <<Receiver>>
+class StayService <<Receiver>>
+class CancellationService <<Receiver>>
+class AuditLog
+}
+package ui {
+class ReceptionistMenu <<Client>>
+}
+
+Command <|.. CreateBookingCommand
+Command <|.. CheckInCommand
+Command <|.. CheckOutCommand
+Command <|.. CancelBookingCommand
+CommandHistory o-- "0..*" Command : undoStack / redoStack
+CommandHistory --> "1" AuditLog
+CreateBookingCommand --> "1" BookingService
+CheckInCommand --> "1" StayService
+CheckOutCommand --> "1" StayService
+CancelBookingCommand --> "1" CancellationService
+ReceptionistMenu ..> CommandHistory : execute / undo / redo
+ReceptionistMenu ..> CreateBookingCommand : <<create>>
+
+@enduml

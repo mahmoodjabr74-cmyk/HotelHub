@@ -1,0 +1,30 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam defaultFontName Helvetica
+hide empty members
+title Strategy (pricing and refunds)
+interface PricingPolicy <<Strategy>> {
+  +adjust(subtotal, context) : BigDecimal
+}
+class StandardPricingPolicy <<ConcreteStrategy>>
+class RamadanOfferPolicy <<ConcreteStrategy>>
+class ActivePricingPolicy <<Context holder>> {
+  +activate(policy)
+  +current() : PricingPolicy
+}
+class PricingService <<Context>>
+interface RefundPolicy <<Strategy>>
+class NoticePeriodRefundPolicy <<ConcreteStrategy>>
+class FullRefundPolicy <<ConcreteStrategy>>
+class RefundPolicySelector
+class CancellationService <<Context>>
+PricingPolicy <|.. StandardPricingPolicy
+PricingPolicy <|.. RamadanOfferPolicy
+ActivePricingPolicy --> PricingPolicy : current
+PricingService --> ActivePricingPolicy
+RefundPolicy <|.. NoticePeriodRefundPolicy
+RefundPolicy <|.. FullRefundPolicy
+RefundPolicySelector --> RefundPolicy
+CancellationService --> RefundPolicySelector
+@enduml

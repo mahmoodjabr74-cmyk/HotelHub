@@ -1,0 +1,178 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam classFontSize 12
+skinparam defaultFontName Helvetica
+set namespaceSeparator none
+hide empty members
+title Package service (application services)
+package service {
+class GuestService {
+  -guests : GuestRepository
+  -ids : IdSequence
+  +<<create>> GuestService(guests : GuestRepository)
+  +register(name : String, email : String, phone : String, level : MembershipLevel) : Guest
+  +find(id : String) : Guest
+  +all() : List<Guest>
+}
+class RoomService {
+  -rooms : RoomRepository
+  +<<create>> RoomService(rooms : RoomRepository)
+  +all() : List<Room>
+  +find(number : int) : Room
+}
+class BookingService {
+  -bookings : BookingRepository
+  -rooms : RoomRepository
+  -pricing : PricingService
+  -events : EventFactory
+  -clock : Clock
+  -ids : IdSequence
+  +<<create>> BookingService(bookings : BookingRepository, rooms : RoomRepository, pricing : PricingService, publisher : BookingEventPublisher, clock : Clock)
+  +create(request : BookingRequest) : Booking
+  +remove(bookingId : String) : void
+  +restore(booking : Booking) : void
+  +find(bookingId : String) : Booking
+  +all() : List<Booking>
+  -ensureFree(room : Room, stay : DateRange, ignoredBookingId : String) : void
+}
+class PaymentService {
+  -bookings : BookingRepository
+  -gateways : PaymentGatewayRegistry
+  -events : EventFactory
+  -clock : Clock
+  +<<create>> PaymentService(bookings : BookingRepository, gateways : PaymentGatewayRegistry, publisher : BookingEventPublisher, clock : Clock)
+  +pay(bookingId : String) : PaymentReceipt
+  +refund(original : PaymentReceipt, amount : Money) : void
+}
+class CancellationService {
+  -bookings : BookingRepository
+  -payments : PaymentService
+  -refundPolicies : RefundPolicySelector
+  -events : EventFactory
+  -clock : Clock
+  +<<create>> CancellationService(bookings : BookingRepository, payments : PaymentService, refundPolicies : RefundPolicySelector, publisher : BookingEventPublisher, clock : Clock)
+  +cancel(bookingId : String) : Booking
+  +undoCancel(bookingId : String) : Booking
+  -refund(booking : Booking, paid : PaymentReceipt, today : LocalDate) : RefundRecord
+  -find(bookingId : String) : Booking
+}
+class StayService {
+  -bookings : BookingRepository
+  -housekeeping : HousekeepingService
+  -events : EventFactory
+  -clock : Clock
+  +<<create>> StayService(bookings : BookingRepository, housekeeping : HousekeepingService, publisher : BookingEventPublisher, clock : Clock)
+  +checkIn(bookingId : String) : Booking
+  +checkOut(bookingId : String) : Booking
+  +markNoShow(bookingId : String) : Booking
+  +undoCheckIn(bookingId : String) : Booking
+  +undoCheckOut(bookingId : String) : Booking
+  -find(bookingId : String) : Booking
+}
+class HousekeepingService {
+  -tasks : HousekeepingTaskRepository
+  -rooms : RoomRepository
+  -auditLog : AuditLog
+  -clock : Clock
+  -ids : IdSequence
+  +<<create>> HousekeepingService(tasks : HousekeepingTaskRepository, rooms : RoomRepository, auditLog : AuditLog, clock : Clock)
+  +createTaskFor(booking : Booking) : HousekeepingTask
+  +openTasks() : List<HousekeepingTask>
+  +allTasks() : List<HousekeepingTask>
+  +markCleaned(taskId : String) : HousekeepingTask
+  +removeOpenTaskFor(bookingId : String) : void
+  +hasOpenTaskFor(bookingId : String) : boolean
+}
+class ReportService {
+  {static} -HUNDRED : BigDecimal
+  -bookings : BookingRepository
+  -rooms : RoomRepository
+  -exporters : List<ReportExporter>
+  +<<create>> ReportService(bookings : BookingRepository, rooms : RoomRepository, exporters : List<ReportExporter>)
+  +calculate(month : YearMonth) : MonthlyReport
+  +generate(month : YearMonth) : List<String>
+}
+class AuditLog {
+  -repository : AuditLogRepository
+  -clock : Clock
+  +<<create>> AuditLog(repository : AuditLogRepository, clock : Clock)
+  +entries() : List<AuditEntry>
+}
+class IdSequence {
+  -prefix : String
+  -next : int
+  ~<<create>> IdSequence(prefix : String, first : int)
+  ~next() : String
+}
+class EventFactory {
+  -publisher : BookingEventPublisher
+  -clock : Clock
+  ~<<create>> EventFactory(publisher : BookingEventPublisher, clock : Clock)
+  ~publish(type : BookingEventType, booking : Booking, detail : String) : void
+}
+interface ReportExporter {
+  +export(report : MonthlyReport) : String
+}
+class ConsoleReportPrinter {
+  -out : PrintStream
+  +<<create>> ConsoleReportPrinter(out : PrintStream)
+  +export(report : MonthlyReport) : String
+}
+class TextFileReportExporter {
+  -directory : Path
+  +<<create>> TextFileReportExporter(directory : Path)
+  +export(report : MonthlyReport) : String
+}
+}
+package repository {
+interface GuestRepository
+interface RoomRepository
+interface BookingRepository
+interface HousekeepingTaskRepository
+interface AuditLogRepository
+}
+package pricing {
+class PricingService
+class RefundPolicySelector
+}
+package payment {
+class PaymentGatewayRegistry
+}
+package event {
+interface BookingEventPublisher
+}
+
+GuestService --> "1" GuestRepository
+RoomService --> "1" RoomRepository
+BookingService --> "1" BookingRepository
+BookingService --> "1" RoomRepository
+BookingService --> "1" PricingService
+BookingService *-- "1" EventFactory
+BookingService *-- "1" IdSequence
+GuestService *-- "1" IdSequence
+HousekeepingService *-- "1" IdSequence
+PaymentService --> "1" BookingRepository
+PaymentService --> "1" PaymentGatewayRegistry
+PaymentService *-- "1" EventFactory
+CancellationService --> "1" BookingRepository
+CancellationService --> "1" PaymentService
+CancellationService --> "1" RefundPolicySelector
+CancellationService *-- "1" EventFactory
+StayService --> "1" BookingRepository
+StayService --> "1" HousekeepingService
+StayService *-- "1" EventFactory
+HousekeepingService --> "1" HousekeepingTaskRepository
+HousekeepingService --> "1" RoomRepository
+HousekeepingService --> "1" AuditLog
+ReportService --> "1" BookingRepository
+ReportService --> "1" RoomRepository
+ReportService o-- "1..*" ReportExporter : exporters
+ReportExporter <|.. ConsoleReportPrinter
+ReportExporter <|.. TextFileReportExporter
+AuditLog --> "1" AuditLogRepository
+EventFactory --> "1" BookingEventPublisher
+note "Every service receives its dependencies through\nits constructor and every service takes a java.time.Clock" as N1
+
+@enduml

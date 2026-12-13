@@ -1,0 +1,29 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam defaultFontName Helvetica
+hide empty members
+title Command (undo / redo)
+interface Command <<Command>> {
+  +execute()
+  +undo()
+  +description() : String
+}
+class CreateBookingCommand <<ConcreteCommand>>
+class CheckInCommand <<ConcreteCommand>>
+class CheckOutCommand <<ConcreteCommand>>
+class CancelBookingCommand <<ConcreteCommand>>
+class CommandHistory <<Invoker>> {
+  -undoStack : Deque<Command>
+  -redoStack : Deque<Command>
+}
+class StayService <<Receiver>>
+class ReceptionistMenu <<Client>>
+Command <|.. CreateBookingCommand
+Command <|.. CheckInCommand
+Command <|.. CheckOutCommand
+Command <|.. CancelBookingCommand
+CommandHistory o-- Command
+CheckOutCommand --> StayService
+ReceptionistMenu ..> CommandHistory
+@enduml

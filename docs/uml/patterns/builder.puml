@@ -1,0 +1,24 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam defaultFontName Helvetica
+hide empty members
+title Builder
+class BookingRequest <<Product>> {
+  -BookingRequest(builder, stay)
+  +{static} builder() : Builder
+}
+class "BookingRequest.Builder" as B <<Builder>> {
+  +guest(g) : Builder
+  +room(n) : Builder
+  +checkIn(d) : Builder
+  +checkOut(d) : Builder
+  +extra(e) : Builder
+  +specialRequests(t) : Builder
+  +build() : BookingRequest
+}
+class ReceptionistMenu <<Client>>
+BookingRequest +-- B
+B ..> BookingRequest : build() validates and creates
+ReceptionistMenu ..> B
+@enduml

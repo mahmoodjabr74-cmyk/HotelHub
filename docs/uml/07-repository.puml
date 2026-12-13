@@ -1,0 +1,92 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam classFontSize 12
+skinparam defaultFontName Helvetica
+set namespaceSeparator none
+hide empty members
+title Package repository (ports + in-memory implementations)
+package repository {
+interface RoomRepository {
+  +save(room : Room) : void
+  +findByNumber(number : int) : Optional<Room>
+  +findAll() : List<Room>
+}
+interface GuestRepository {
+  +save(guest : Guest) : void
+  +findById(id : String) : Optional<Guest>
+  +findAll() : List<Guest>
+}
+interface BookingRepository {
+  +save(booking : Booking) : void
+  +delete(bookingId : String) : void
+  +findById(id : String) : Optional<Booking>
+  +findByRoom(roomNumber : int) : List<Booking>
+  +findAll() : List<Booking>
+}
+interface HousekeepingTaskRepository {
+  +save(task : HousekeepingTask) : void
+  +delete(taskId : String) : void
+  +findById(id : String) : Optional<HousekeepingTask>
+  +findOpenByBooking(bookingId : String) : Optional<HousekeepingTask>
+  +findAll() : List<HousekeepingTask>
+}
+interface AuditLogRepository {
+  +append(entry : AuditEntry) : void
+  +findAll() : List<AuditEntry>
+}
+class InMemoryRoomRepository {
+  -rooms : Map<Integer, Room>
+  +save(room : Room) : void
+  +findByNumber(number : int) : Optional<Room>
+  +findAll() : List<Room>
+}
+class InMemoryGuestRepository {
+  -guests : Map<String, Guest>
+  +save(guest : Guest) : void
+  +findById(id : String) : Optional<Guest>
+  +findAll() : List<Guest>
+}
+class InMemoryBookingRepository {
+  -bookings : Map<String, Booking>
+  +save(booking : Booking) : void
+  +delete(bookingId : String) : void
+  +findById(id : String) : Optional<Booking>
+  +findByRoom(roomNumber : int) : List<Booking>
+  +findAll() : List<Booking>
+}
+class InMemoryHousekeepingTaskRepository {
+  -tasks : Map<String, HousekeepingTask>
+  +save(task : HousekeepingTask) : void
+  +delete(taskId : String) : void
+  +findById(id : String) : Optional<HousekeepingTask>
+  +findOpenByBooking(bookingId : String) : Optional<HousekeepingTask>
+  +findAll() : List<HousekeepingTask>
+}
+class InMemoryAuditLogRepository {
+  -entries : List<AuditEntry>
+  +append(entry : AuditEntry) : void
+  +findAll() : List<AuditEntry>
+}
+}
+package model {
+abstract class Room
+class Guest
+class Booking
+class HousekeepingTask
+class AuditEntry <<record>>
+}
+
+RoomRepository <|.. InMemoryRoomRepository
+GuestRepository <|.. InMemoryGuestRepository
+BookingRepository <|.. InMemoryBookingRepository
+HousekeepingTaskRepository <|.. InMemoryHousekeepingTaskRepository
+AuditLogRepository <|.. InMemoryAuditLogRepository
+InMemoryRoomRepository o-- "0..*" Room
+InMemoryGuestRepository o-- "0..*" Guest
+InMemoryBookingRepository o-- "0..*" Booking
+InMemoryHousekeepingTaskRepository o-- "0..*" HousekeepingTask
+InMemoryAuditLogRepository o-- "0..*" AuditEntry
+
+@enduml

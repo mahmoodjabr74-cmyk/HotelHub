@@ -1,0 +1,29 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam defaultFontName Helvetica
+hide empty members
+title State (booking lifecycle)
+class Booking <<Context>> {
+  -state : BookingState
+  +confirmPayment(charge)
+  +checkIn(today)
+  +checkOut()
+  +cancel(refunder)
+  +markNoShow(today)
+}
+interface BookingState <<State>>
+class PendingState <<ConcreteState>>
+class ConfirmedState <<ConcreteState>>
+class CheckedInState <<ConcreteState>>
+class CheckedOutState <<ConcreteState>>
+class CancelledState <<ConcreteState>>
+class NoShowState <<ConcreteState>>
+Booking --> BookingState
+BookingState <|.. PendingState
+BookingState <|.. ConfirmedState
+BookingState <|.. CheckedInState
+BookingState <|.. CheckedOutState
+BookingState <|.. CancelledState
+BookingState <|.. NoShowState
+@enduml
